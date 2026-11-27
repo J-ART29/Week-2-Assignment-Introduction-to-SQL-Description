@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Week 2 SQL Assignment</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--ink:#1c1c1a;--mute:#6b6b66;--line:#e2e1db;--acc:#2f6f5e;--accfg:#fff;--code:#f1f0ea;--err:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--ink:#ecebe5;--mute:#9a9992;--line:#38372f;--acc:#6fc3ab;--accfg:#102019;--code:#1a1a18;--err:#ff8a80}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--ink:#ecebe5;--mute:#9a9992;--line:#38372f;--acc:#6fc3ab;--accfg:#102019;--code:#1a1a18;--err:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.note{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem;color:var(--mute);margin-bottom:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:1.05rem;margin:0 0 4px}
+.card p{margin:0 0 10px;color:var(--mute);font-size:.95rem}
+textarea{width:100%;box-sizing:border-box;min-height:96px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+button{font:inherit;font-size:.9rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.out{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;font-size:.88rem;min-width:100%}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+th{background:var(--code)}
+.err{color:var(--err);font-size:.9rem}
+.meta{color:var(--mute);font-size:.8rem;margin-top:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Week 2: Introduction to SQL</h1>
+<p class="sub">Five questions on the <code>sales</code> database. Edit any query and run it.</p>
+<div class="note">Queries run against a small built-in sample of the classicmodels tables, so results will differ from your real database. The SQL itself is what you submit. Supported here: SELECT columns or *, FROM, WHERE (=, !=, &lt;, &gt;, AND), ORDER BY, LIMIT.</div>
+<div class="bar"><button class="p" id="runAll">Run all</button><button id="resetAll">Reset all</button><button id="copyAll">Copy all SQL</button><span class="meta" id="status"></span></div>
+<div id="qs"></div>
+<div class="card"><h2>Sample tables</h2><div class="tabs" id="tabs"></div><div class="out" id="tview"></div></div>
+</main>
+<script>
+var DB={
+payments:[
+{checkNumber:'HQ336336',paymentDate:'2004-10-19',amount:6066.78},
+{checkNumber:'JM555205',paymentDate:'2003-06-05',amount:14571.44},
+{checkNumber:'OM314933',paymentDate:'2004-12-18',amount:1676.14},
+{checkNumber:'BO864823',paymentDate:'2004-12-17',amount:14191.12},
+{checkNumber:'HQ55022',paymentDate:'2003-06-06',amount:32641.98},
+{checkNumber:'ND748579',paymentDate:'2004-08-20',amount:33347.88}],
+orders:[
+{orderNumber:10100,orderDate:'2003-01-06',requiredDate:'2003-01-13',status:'Shipped'},
+{orderNumber:10420,orderDate:'2005-05-29',requiredDate:'2005-06-07',status:'In Process'},
+{orderNumber:10334,orderDate:'2004-10-21',requiredDate:'2004-10-29',status:'On Hold'},
+{orderNumber:10425,orderDate:'2005-05-31',requiredDate:'2005-06-13',status:'In Process'},
+{orderNumber:10166,orderDate:'2003-07-21',requiredDate:'2003-07-31',status:'Shipped'},
+{orderNumber:10414,orderDate:'2005-05-06',requiredDate:'2005-05-13',status:'On Hold'},
+{orderNumber:10424,orderDate:'2005-05-31',requiredDate:'2005-06-08',status:'In Process'},
+{orderNumber:10179,orderDate:'2003-09-11',requiredDate:'2003-09-21',status:'Cancelled'}],
+employees:[
+{employeeNumber:1002,firstName:'Diane',lastName:'Murphy',email:'dmurphy@classicmodelcars.com',jobTitle:'President'},
+{employeeNumber:1056,firstName:'Mary',lastName:'Patterson',email:'mpatterso@classicmodelcars.com',jobTitle:'VP Sales'},
+{employeeNumber:1165,firstName:'Leslie',lastName:'Jennings',email:'ljennings@classicmodelcars.com',jobTitle:'Sales Rep'},
+{employeeNumber:1166,firstName:'Leslie',lastName:'Thompson',email:'lthompson@classicmodelcars.com',jobTitle:'Sales Rep'},
+{employeeNumber:1188,firstName:'Julie',lastName:'Firrelli',email:'jfirrelli@classicmodelcars.com',jobTitle:'Sales Rep'},
+{employeeNumber:1370,firstName:'Gerard',lastName:'Hernandez',email:'ghernande@classicmodelcars.com',jobTitle:'Sales Rep'},
+{employeeNumber:1143,firstName:'Anthony',lastName:'Bow',email:'abow@classicmodelcars.com',jobTitle:'Sales Manager (NA)'}],
+offices:[
+{officeCode:'1',city:'San Francisco',phone:'+1 650 219 4782',country:'USA'},
+{officeCode:'2',city:'Boston',phone:'+1 215 837 0825',country:'USA'},
+{officeCode:'4',city:'Paris',phone:'+33 14 723 4404',country:'France'},
+{officeCode:'5',city:'Tokyo',phone:'+81 33 224 5000',country:'Japan'}],
+products:[
+{productCode:'S24_1937',productName:'1939 Chevrolet Deluxe Coupe',quantityInStock:7332,buyPrice:22.57},
+{productCode:'S24_3969',productName:'1936 Mercedes Benz 500k Roadster',quantityInStock:2081,buyPrice:21.75},
+{productCode:'S18_2248',productName:'1911 Ford Town Car',quantityInStock:540,buyPrice:33.3},
+{productCode:'S18_3233',productName:'1985 Toyota Supra',quantityInStock:7733,buyPrice:57.01},
+{productCode:'S10_1678',productName:'1969 Harley Davidson Ultimate Chopper',quantityInStock:7933,buyPrice:48.81},
+{productCode:'S12_3380',productName:'1958 Chevy Corvette Limited Edition',quantityInStock:2542,buyPrice:15.91},
+{productCode:'S50_1514',productName:'1962 City of Detroit Streetcar',quantityInStock:1645,buyPrice:37.49},
+{productCode:'S72_1253',productName:'Boeing X-32A JSF',quantityInStock:4857,buyPrice:32.77}]
+};
+var Q=[
+{t:'Question 1: Retrieve payment information',d:'Select checkNumber, paymentDate and amount from the payments table.',s:'SELECT checkNumber, paymentDate, amount\nFROM payments;'},
+{t:'Question 2: Find orders in process',d:'Select orderDate, requiredDate, status for orders with status In Process, newest orderDate first.',s:"SELECT orderDate, requiredDate, status\nFROM orders\nWHERE status = 'In Process'\nORDER BY orderDate DESC;"},
+{t:'Question 3: Find sales representatives',d:'Select firstName, lastName, email for employees whose job title is Sales Rep, by employeeNumber descending.',s:"SELECT firstName, lastName, email\nFROM employees\nWHERE jobTitle = 'Sales Rep'\nORDER BY employeeNumber DESC;"},
+{t:'Question 4: Retrieve office information',d:'Select all columns and all records from the offices table.',s:'SELECT *\nFROM offices;'},
+{t:'Question 5: Five cheapest products',d:'Select productName and quantityInStock, sorted by buyPrice ascending, limited to 5 rows.',s:'SELECT productName, quantityInStock\nFROM products\nORDER BY buyPrice ASC\nLIMIT 5;'}
+];
+function runSQL(sql){
+var m=sql.trim().replace(/;\s*$/,'').replace(/\s+/g,' ').match(/^select (.+?) from (\w+)(?: where (.+?))?(?: order by (\w+)(?: (asc|desc))?)?(?: limit (\d+))?$/i);
+if(!m)throw new Error('Could not parse query. Check clause order: SELECT, FROM, WHERE, ORDER BY, LIMIT.');
+var tn=Object.keys(DB).filter(function(k){return k.toLowerCase()===m[2].toLowerCase()})[0];
+if(!tn)throw new Error("Table '"+m[2]+"' doesn't exist.");
+var rows=DB[tn].slice(),all=Object.keys(rows[0]);
+function col(c){var f=all.filter(function(a){return a.toLowerCase()===c.toLowerCase()})[0];if(!f)throw new Error("Unknown column '"+c+"'.");return f}
+if(m[3]){m[3].split(/ and /i).forEach(function(c){
+var p=c.trim().match(/^(\w+) ?(=|!=|<>|>=|<=|>|<) ?('([^']*)'|-?[\d.]+)$/);
+if(!p)throw new Error('Unsupported WHERE condition: '+c);
+var cn=col(p[1]),op=p[2],str=p[4]!==undefined,v=str?p[4].toLowerCase():parseFloat(p[3]);
+rows=rows.filter(function(r){var x=str?String(r[cn]).toLowerCase():r[cn];
+return op==='='?x===v:(op==='!='||op==='<>')?x!==v:op==='>'?x>v:op==='<'?x<v:op==='>='?x>=v:x<=v})})}
+if(m[4]){var oc=col(m[4]),dir=(m[5]||'asc').toLowerCase()==='desc'?-1:1;
+rows.sort(function(a,b){return (a[oc]>b[oc]?1:a[oc]<b[oc]?-1:0)*dir})}
+if(m[6])rows=rows.slice(0,parseInt(m[6],10));
+var cols=m[1].trim()==='*'?all:m[1].split(',').map(function(c){return col(c.trim())});
+return{cols:cols,rows:rows.map(function(r){return cols.map(function(c){return r[c]})})};
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function tbl(r){return '<table><tr>'+r.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr>'+r.rows.map(function(x){return '<tr>'+x.map(function(v){return '<td>'+esc(v)+'</td>'}).join('')+'</tr>'}).join('')+'</table><div class="meta">'+r.rows.length+' row(s)</div>'}
+function exec(i){var o=document.getElementById('o'+i);
+try{o.innerHTML=tbl(runSQL(document.getElementById('t'+i).value))}catch(e){o.innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
+var host=document.getElementById('qs');
+Q.forEach(function(q,i){var c=document.createElement('div');c.className='card';
+c.innerHTML='<h2>'+q.t+'</h2><p>'+q.d+'</p><textarea id="t'+i+'" spellcheck="false">'+esc(q.s)+'</textarea><div class="row"><button class="p" data-run="'+i+'">Run</button><button data-reset="'+i+'">Reset</button></div><div class="out" id="o'+i+'"></div>';
+host.appendChild(c)});
+host.addEventListener('click',function(e){var a=e.target.getAttribute('data-run'),b=e.target.getAttribute('data-reset');
+if(a!==null)exec(+a);if(b!==null){document.getElementById('t'+b).value=Q[+b].s;exec(+b)}});
+document.getElementById('runAll').onclick=function(){Q.forEach(function(_,i){exec(i)});document.getElementById('status').textContent='Ran all 5 queries.'};
+document.getElementById('resetAll').onclick=function(){Q.forEach(function(q,i){document.getElementById('t'+i).value=q.s;exec(i)});document.getElementById('status').textContent='Reset to solutions.'};
+document.getElementById('copyAll').onclick=function(){var txt='USE sales;\n\n'+Q.map(function(q,i){return '-- '+q.t+'\n'+document.getElementById('t'+i).value}).join('\n\n');
+var s=document.getElementById('status');try{navigator.clipboard.writeText(txt).then(function(){s.textContent='Copied.'},function(){s.textContent='Copy blocked by the browser.'})}catch(e){s.textContent='Copy blocked by the browser.'}};
+var tabs=document.getElementById('tabs');
+Object.keys(DB).forEach(function(k){var b=document.createElement('button');b.textContent=k;b.onclick=function(){var a=Object.keys(DB[k][0]);document.getElementById('tview').innerHTML=tbl({cols:a,rows:DB[k].map(function(r){return a.map(function(c){return r[c]})})})};tabs.appendChild(b)});
+tabs.firstChild.click();
+Q.forEach(function(_,i){exec(i)});
+</script>
+</body>
+</html>
